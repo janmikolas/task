@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_READ_TOKEN || github.token }}
+      - uses: ./backend/.github/actions/ci
+        with:
+          project-directory: backend
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        id: checkout
+        with:
+          persist-credentials: false
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_READ_TOKEN || github.token }}
+      - uses: ./frontend/.github/actions/ci
+        with:
+          project-directory: frontend
+      - name: Compare backend and frontend OpenAPI specifications
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: diff -u backend/public/openapi.json frontend/openapi.json

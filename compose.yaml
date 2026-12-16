@@ -1,0 +1,64 @@
+name: task
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      args:
+        TASK_UID: "${TASK_UID:-1000}"
+        TASK_GID: "${TASK_GID:-1000}"
+    environment:
+      APP_ENV: dev
+      APP_SECRET: "${APP_SECRET:-task-local-development}"
+      DATABASE_URL: "${DATABASE_URL:-postgresql://${POSTGRES_USER:-task}:${POSTGRES_PASSWORD:-task}@database:5432/${POSTGRES_DB:-task}?serverVersion=17&charset=utf8}"
+      JWT_PASSPHRASE: "${JWT_PASSPHRASE:-task-local-development}"
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - ./backend:/app:z
+      - backend_vendor:/app/vendor
+      - backend_var:/app/var
+      - jwt_keys:/app/config/jwt
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit((int) (@file_get_contents('http://127.0.0.1:8080/api/health') === false));"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-task}"
+      POSTGRES_USER: "${POSTGRES_USER:-task}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-task}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    profiles: [frontend]
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+
+volumes:
+  backend_vendor:
+  backend_var:
+  jwt_keys:
+  postgres_data:

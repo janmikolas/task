@@ -1,0 +1,9 @@
+/.agents/
+/.aws/
+/.codex/
+/.git-backup/
+/.git-root/
+/.env
+/.env.local
+/.env.*.local
+/tmp/
