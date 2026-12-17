@@ -26,7 +26,9 @@ jobs:
       - name: Install Chromium and system dependencies
         run: npm --prefix frontend exec -- playwright install --with-deps chromium
       - name: Start backend and PostgreSQL
-        run: make dev-backend
+        run: |
+          printf 'AUTH_REGISTRATION_LIMIT=100\n' > backend/.env.local
+          make dev-backend
       - name: Run Playwright tests
         run: make playwright
       - name: Upload Playwright failure artifacts

@@ -34,6 +34,10 @@ Open the [frontend](http://localhost:5173) or check the [API health endpoint](ht
 
 The default Compose project is `task`. To reuse volumes created under another project name, set `COMPOSE_PROJECT_NAME` and the matching database and JWT settings in the root `.env`. The [Compose file](compose.yaml) lists the available settings. The [PHP configuration](docker/backend-php.ini) sets the development memory limit and OPcache options.
 
+Task lists, task history, and workspace members default to 20 items per page with a maximum of 100. The backend defines these defaults in `backend/.env`. To override them locally, set `TASK_PAGE_SIZE` and `TASK_MAX_PAGE_SIZE` in `backend/.env.local`.
+
+The backend defaults to 5 registration requests per IP every 15 minutes. Each account can send 30 task creation requests and 20 task deletion requests per minute. Override `AUTH_REGISTRATION_LIMIT`, `TASK_CREATION_LIMIT`, and `TASK_DELETION_LIMIT` in `backend/.env.local`.
+
 ## Work with submodules
 
 After pulling changes to this repository, run `git submodule update --init --recursive` to check out the pinned frontend and backend commits.
@@ -60,7 +64,7 @@ Commit `public/openapi.json` in the backend. Commit `openapi.json` and `src/data
 | `make check-fe`   | Frontend lint, formatting, TypeScript, and Jest coverage |
 | `make playwright` | Chromium tests against the running backend               |
 
-For Playwright, start the backend, install frontend dependencies, and run `npm --prefix frontend exec -- playwright install chromium`. Set `API_PROXY_TARGET` if the backend uses a port other than 8080. Playwright builds the frontend and starts Vite preview on port 4173. Failed tests save traces under `frontend/tmp/playwright/`.
+For Playwright, set `AUTH_REGISTRATION_LIMIT=100` in `backend/.env.local` and start the backend with `make dev-backend`. The higher limit lets the test suite register its accounts from one IP. Install frontend dependencies and run `npm --prefix frontend exec -- playwright install chromium`. Set `API_PROXY_TARGET` if the backend uses a port other than 8080. Playwright builds the frontend and starts Vite preview on port 4173. Failed tests save traces under `frontend/tmp/playwright/`.
 
 Each component runs its own CI on pushes and pull requests. The [root CI](.github/workflows/ci.yml) runs both sets of checks at the pinned revisions and compares their OpenAPI files. Run the full-stack browser tests from **Actions → Playwright → Run workflow** on GitHub. Failed runs upload the `playwright-results` artifact. [Playwright workflow](.github/workflows/playwright.yml)
 
